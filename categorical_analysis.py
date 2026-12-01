@@ -9,6 +9,7 @@ df = df.dropna(subset=["missed_appointment"])
 categorical_columns = [
     "department",
     "appointment_type",
+    "appointment_status",
     "weekday",
     "preferred_language",
     "has_transport",

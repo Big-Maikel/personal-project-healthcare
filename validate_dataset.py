@@ -133,8 +133,6 @@ print("Unique appointments:", combined["appointment_id"].nunique())
 print("\nCombined dataset saved to:")
 print("data/combined_dataset.csv")
 
-print("\n========== VALIDATION FINISHED ==========")
-
 print("\n========== MISSING VALUE ANALYSIS ==========")
 
 missing_analysis = pd.DataFrame({

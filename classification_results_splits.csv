@@ -1,0 +1,76 @@
+Dataset Size,Split,Model,Training Accuracy (%),Testing Accuracy (%),Overfitting Gap (%),Latency (ms/record),Batch Time (seconds),Meets Accuracy,Meets Latency
+100,90/10,kNN,92.22,70.0,22.22,0.24058,0.00241,False,True
+100,90/10,Decision Tree,100.0,70.0,30.0,0.00842,8e-05,False,True
+100,90/10,Logistic Regression,93.33,80.0,13.33,0.02355,0.00024,False,True
+100,80/20,kNN,92.5,65.0,27.5,0.13032,0.00261,False,True
+100,80/20,Decision Tree,100.0,70.0,30.0,0.00472,9e-05,False,True
+100,80/20,Logistic Regression,90.0,75.0,15.0,0.01181,0.00024,False,True
+100,70/30,kNN,94.29,76.67,17.62,0.08127,0.00244,False,True
+100,70/30,Decision Tree,100.0,76.67,23.33,0.00301,9e-05,False,True
+100,70/30,Logistic Regression,94.29,80.0,14.29,0.00793,0.00024,False,True
+100,60/40,kNN,93.33,62.5,30.83,0.07427,0.00297,False,True
+100,60/40,Decision Tree,100.0,80.0,20.0,0.00218,9e-05,False,True
+100,60/40,Logistic Regression,93.33,72.5,20.83,0.00654,0.00026,False,True
+100,50/50,kNN,90.0,72.0,18.0,0.05328,0.00266,False,True
+100,50/50,Decision Tree,100.0,78.0,22.0,0.00195,0.0001,False,True
+100,50/50,Logistic Regression,92.0,78.0,14.0,0.00476,0.00024,False,True
+1000,90/10,kNN,95.78,92.0,3.78,0.05066,0.00507,True,True
+1000,90/10,Decision Tree,100.0,80.0,20.0,0.00093,9e-05,False,True
+1000,90/10,Logistic Regression,84.89,83.0,1.89,0.00242,0.00024,False,True
+1000,80/20,kNN,95.75,96.0,-0.25,0.02181,0.00436,True,True
+1000,80/20,Decision Tree,100.0,86.0,14.0,0.00054,0.00011,False,True
+1000,80/20,Logistic Regression,84.62,83.0,1.62,0.00126,0.00025,False,True
+1000,70/30,kNN,96.29,92.0,4.29,0.01866,0.0056,True,True
+1000,70/30,Decision Tree,100.0,79.33,20.67,0.00037,0.00011,False,True
+1000,70/30,Logistic Regression,84.57,83.67,0.9,0.00093,0.00028,False,True
+1000,60/40,kNN,95.67,92.5,3.17,0.01446,0.00578,True,True
+1000,60/40,Decision Tree,100.0,79.5,20.5,0.00029,0.00012,False,True
+1000,60/40,Logistic Regression,84.67,84.0,0.67,0.00068,0.00027,False,True
+1000,50/50,kNN,96.0,92.0,4.0,0.0148,0.0074,True,True
+1000,50/50,Decision Tree,100.0,80.8,19.2,0.00027,0.00014,False,True
+1000,50/50,Logistic Regression,85.2,83.6,1.6,0.00099,0.00049,False,True
+10000,90/10,kNN,95.27,92.1,3.17,0.01177,0.01177,True,True
+10000,90/10,Decision Tree,100.0,86.5,13.5,0.00018,0.00018,False,True
+10000,90/10,Logistic Regression,81.84,81.1,0.74,0.0003,0.0003,False,True
+10000,80/20,kNN,95.16,92.15,3.01,0.0085,0.01699,True,True
+10000,80/20,Decision Tree,100.0,85.4,14.6,0.00013,0.00026,False,True
+10000,80/20,Logistic Regression,81.99,80.45,1.54,0.00021,0.00041,False,True
+10000,70/30,kNN,95.11,92.27,2.85,0.00869,0.02608,True,True
+10000,70/30,Decision Tree,100.0,84.77,15.23,0.00013,0.00039,False,True
+10000,70/30,Logistic Regression,82.0,81.17,0.83,0.00016,0.00048,False,True
+10000,60/40,kNN,95.2,91.88,3.32,0.00664,0.02655,True,True
+10000,60/40,Decision Tree,100.0,85.1,14.9,0.00012,0.00048,False,True
+10000,60/40,Logistic Regression,82.25,81.17,1.08,0.00013,0.00053,False,True
+10000,50/50,kNN,95.0,91.84,3.16,0.00645,0.03223,True,True
+10000,50/50,Decision Tree,100.0,84.4,15.6,0.00012,0.00062,False,True
+10000,50/50,Logistic Regression,81.98,81.68,0.3,9e-05,0.00046,False,True
+100000,90/10,kNN,98.51,97.87,0.64,0.05219,0.52194,True,True
+100000,90/10,Decision Tree,100.0,94.59,5.41,0.00014,0.00135,True,True
+100000,90/10,Logistic Regression,84.89,85.0,-0.11,9e-05,0.00094,False,True
+100000,80/20,kNN,98.47,97.95,0.52,0.05007,1.00142,True,True
+100000,80/20,Decision Tree,100.0,94.17,5.83,0.00014,0.00274,True,True
+100000,80/20,Logistic Regression,84.85,85.15,-0.29,8e-05,0.00154,False,True
+100000,70/30,kNN,98.5,97.94,0.56,0.04935,1.48045,True,True
+100000,70/30,Decision Tree,100.0,94.5,5.5,0.00015,0.00448,True,True
+100000,70/30,Logistic Regression,84.86,85.0,-0.14,0.00013,0.00393,False,True
+100000,60/40,kNN,98.48,97.89,0.58,0.04591,1.83626,True,True
+100000,60/40,Decision Tree,100.0,93.96,6.04,0.00013,0.00518,True,True
+100000,60/40,Logistic Regression,84.83,85.01,-0.18,7e-05,0.00295,False,True
+100000,50/50,kNN,98.41,97.88,0.53,0.03165,1.58227,True,True
+100000,50/50,Decision Tree,100.0,94.01,5.99,0.00013,0.00639,True,True
+100000,50/50,Logistic Regression,84.88,84.94,-0.06,8e-05,0.00386,False,True
+1000000,90/10,kNN,97.95,97.2,0.75,0.79002,79.00151,True,False
+1000000,90/10,Decision Tree,100.0,94.27,5.73,0.00027,0.0265,True,True
+1000000,90/10,Logistic Regression,84.13,84.14,-0.0,8e-05,0.00846,False,True
+1000000,80/20,kNN,97.92,97.06,0.86,0.56912,113.82409,True,False
+1000000,80/20,Decision Tree,100.0,94.22,5.78,0.00061,0.12199,True,True
+1000000,80/20,Logistic Regression,84.16,84.05,0.11,0.00019,0.03778,False,True
+1000000,70/30,kNN,97.9,97.0,0.9,0.51982,155.94692,True,False
+1000000,70/30,Decision Tree,100.0,94.15,5.85,0.00022,0.06691,True,True
+1000000,70/30,Logistic Regression,84.19,84.04,0.14,0.00011,0.03151,False,True
+1000000,60/40,kNN,97.88,96.97,0.91,0.43691,174.76303,True,False
+1000000,60/40,Decision Tree,100.0,93.85,6.15,0.00057,0.22869,True,True
+1000000,60/40,Logistic Regression,84.19,84.07,0.12,0.00017,0.06802,False,True
+1000000,50/50,kNN,97.86,96.87,0.98,0.36125,180.62419,True,False
+1000000,50/50,Decision Tree,100.0,93.81,6.19,0.00052,0.26166,True,True
+1000000,50/50,Logistic Regression,84.19,84.09,0.1,0.00019,0.09442,False,True

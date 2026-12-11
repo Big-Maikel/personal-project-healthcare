@@ -1,0 +1,16 @@
+Dataset Size,Model,Accuracy (%),Latency (ms/record),Batch Time (seconds),Meets Accuracy,Meets Latency
+100,kNN,65.0,0.1638,0.00328,False,True
+100,Decision Tree,70.0,0.00513,0.0001,False,True
+100,Logistic Regression,75.0,0.0143,0.00029,False,True
+1000,kNN,96.0,0.02696,0.00539,True,True
+1000,Decision Tree,86.0,0.00091,0.00018,False,True
+1000,Logistic Regression,83.0,0.00163,0.00033,False,True
+10000,kNN,92.15,0.00978,0.01956,True,True
+10000,Decision Tree,85.4,0.00015,0.00029,False,True
+10000,Logistic Regression,80.45,0.00019,0.00038,False,True
+100000,kNN,97.95,0.04919,0.98373,True,True
+100000,Decision Tree,94.17,0.00014,0.00288,True,True
+100000,Logistic Regression,85.15,7e-05,0.00145,False,True
+1000000,kNN,97.06,0.56479,112.95866,True,False
+1000000,Decision Tree,94.22,0.00027,0.05491,True,True
+1000000,Logistic Regression,84.05,0.00011,0.02105,False,True

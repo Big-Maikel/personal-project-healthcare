@@ -1,0 +1,4 @@
+Model,Training Accuracy (%),Test Accuracy (%),Overfitting Gap (%),Meets Accuracy Requirement
+kNN,82.74,79.35,3.39,False
+Decision Tree,100.0,60.73,39.27,False
+Logistic Regression,81.22,79.76,1.46,False

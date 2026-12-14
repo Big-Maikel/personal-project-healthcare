@@ -1,12 +1,12 @@
 
-import time
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from sklearn.datasets import make_classification
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler
-from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.pipeline import make_pipeline, Pipeline
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.linear_model import LogisticRegression
@@ -17,192 +17,228 @@ from sklearn.metrics import accuracy_score
 # 1. EXPERIMENT SETTINGS
 # ==========================================
 
-dataset_sizes = [100, 1000, 10000, 100000, 1000000]
+DATASET_PATH = "data/combined_dataset.csv"
 
+TARGET_COLUMN = "missed_appointment"
 ACCURACY_REQUIREMENT = 90
-LATENCY_REQUIREMENT = 5  # Seconds for the entire test batch
 
 results = []
 
 
 # ==========================================
-# 2. RUN EXPERIMENTS
+# 2. LOAD ACTUAL DATASET
 # ==========================================
 
-for size in dataset_sizes:
+df = pd.read_csv(DATASET_PATH)
 
-    print(f"\nTesting dataset size: {size:,}")
+print("Dataset loaded successfully!")
+print("Original dataset shape:", df.shape)
 
-    # Generate mock dataset
-    X, y = make_classification(
-        n_samples=size,
-        n_features=17,
-        n_informative=10,
-        n_redundant=4,
-        random_state=42
-    )
+# Remove rows without a target value
+df = df.dropna(subset=[TARGET_COLUMN]).copy()
 
-    # Split into training and testing data
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y,
-        test_size=0.2,
-        random_state=42,
-        stratify=y
-    )
+# Convert scheduled_date into date features
+df["scheduled_date"] = pd.to_datetime(
+    df["scheduled_date"],
+    errors="coerce"
+)
 
-    # Define models
-    models = {
-        "kNN": make_pipeline(
-            StandardScaler(),
-            KNeighborsClassifier(n_neighbors=5)
-        ),
+df["scheduled_month"] = df["scheduled_date"].dt.month
+df["scheduled_day"] = df["scheduled_date"].dt.day
 
-        "Decision Tree": DecisionTreeClassifier(
-            random_state=42
-        ),
+# Remove original date column
+df = df.drop(columns=["scheduled_date"])
 
-        "Logistic Regression": make_pipeline(
-            StandardScaler(),
-            LogisticRegression(max_iter=1000)
+# Separate target and features
+y = df[TARGET_COLUMN]
+
+# Remove target and columns that should not be used
+columns_to_drop = [
+    TARGET_COLUMN,
+    "patient_id",
+    "appointment_id",
+    "appointment_status",
+    "duration_minutes"
+]
+
+X = df.drop(
+    columns=columns_to_drop,
+    errors="ignore"
+)
+
+print("\nTarget column:", TARGET_COLUMN)
+print("Number of records:", len(df))
+print("Number of features:", X.shape[1])
+
+print("\nTarget distribution:")
+print(y.value_counts())
+
+
+# ==========================================
+# 3. IDENTIFY FEATURE TYPES
+# ==========================================
+
+numeric_features = X.select_dtypes(
+    include=["number"]
+).columns.tolist()
+
+categorical_features = X.select_dtypes(
+    include=["object", "category", "bool"]
+).columns.tolist()
+
+print("\nNumeric features:", numeric_features)
+print("Categorical features:", categorical_features)
+
+
+# ==========================================
+# 4. PREPROCESSING
+# ==========================================
+
+numeric_preprocessor = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", StandardScaler())
+])
+
+categorical_preprocessor = Pipeline([
+    ("imputer", SimpleImputer(strategy="most_frequent")),
+    ("encoder", OneHotEncoder(handle_unknown="ignore"))
+])
+
+preprocessor = ColumnTransformer([
+    ("numeric", numeric_preprocessor, numeric_features),
+    ("categorical", categorical_preprocessor, categorical_features)
+])
+
+
+# ==========================================
+# 5. TRAIN / TEST SPLIT
+# ==========================================
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+
+print("\nTraining records:", len(X_train))
+print("Testing records:", len(X_test))
+
+
+# ==========================================
+# 6. DEFINE MODELS
+# ==========================================
+
+models = {
+    "kNN": Pipeline([
+        ("preprocessor", preprocessor),
+        ("classifier", KNeighborsClassifier(n_neighbors=5))
+    ]),
+
+    "Decision Tree": Pipeline([
+        ("preprocessor", preprocessor),
+        ("classifier", DecisionTreeClassifier(random_state=42))
+    ]),
+
+    "Logistic Regression": Pipeline([
+        ("preprocessor", preprocessor),
+        ("classifier", LogisticRegression(max_iter=1000))
+    ])
+}
+
+
+# ==========================================
+# 7. TRAIN AND TEST MODELS
+# ==========================================
+
+for name, model in models.items():
+
+    print(f"\nTraining {name}...")
+
+    # Train model
+    model.fit(X_train, y_train)
+
+    # Training accuracy
+    train_predictions = model.predict(X_train)
+
+    train_accuracy = accuracy_score(
+        y_train,
+        train_predictions
+    ) * 100
+
+    # Testing accuracy
+    test_predictions = model.predict(X_test)
+
+    test_accuracy = accuracy_score(
+        y_test,
+        test_predictions
+    ) * 100
+
+    # Overfitting gap
+    overfitting_gap = train_accuracy - test_accuracy
+
+    results.append({
+        "Model": name,
+        "Training Accuracy (%)": round(train_accuracy, 2),
+        "Test Accuracy (%)": round(test_accuracy, 2),
+        "Overfitting Gap (%)": round(overfitting_gap, 2),
+        "Meets Accuracy Requirement": (
+            test_accuracy >= ACCURACY_REQUIREMENT
         )
-    }
-
-    # Test each model
-    for name, model in models.items():
-
-        # Train model
-        model.fit(X_train, y_train)
-
-        # Warm-up prediction
-        model.predict(X_test[:min(10, len(X_test))])
-
-        # Measure prediction time
-        start = time.perf_counter()
-        predictions = model.predict(X_test)
-        elapsed = time.perf_counter() - start
-
-        # Calculate accuracy
-        accuracy = accuracy_score(y_test, predictions) * 100
-
-        # Calculate average batch prediction time per record
-        latency = (elapsed / len(X_test)) * 1000
-
-        # Save results
-        results.append({
-            "Dataset Size": size,
-            "Model": name,
-            "Accuracy (%)": round(accuracy, 2),
-            "Latency (ms/record)": round(latency, 5),
-            "Batch Time (seconds)": round(elapsed, 5),
-            "Meets Accuracy": accuracy >= ACCURACY_REQUIREMENT,
-            "Meets Latency": elapsed < LATENCY_REQUIREMENT
-        })
+    })
 
 
 # ==========================================
-# 3. DISPLAY RESULTS
+# 8. DISPLAY RESULTS
 # ==========================================
 
 results_df = pd.DataFrame(results)
 
-print("\n========== FINAL RESULTS ==========")
+print("\n========== FINAL ACCURACY RESULTS ==========")
 print(results_df.to_string(index=False))
 
 
 # ==========================================
-# 4. ACCURACY GRAPH
+# 9. ACCURACY GRAPH
 # ==========================================
 
 plt.figure(figsize=(10, 6))
 
-for model_name in results_df["Model"].unique():
+plt.bar(
+    results_df["Model"],
+    results_df["Test Accuracy (%)"]
+)
 
-    model_data = results_df[
-        results_df["Model"] == model_name
-    ]
-
-    plt.plot(
-        model_data["Dataset Size"],
-        model_data["Accuracy (%)"],
-        marker="o",
-        linewidth=2,
-        label=model_name
-    )
-
-# Add 90% accuracy requirement
 plt.axhline(
     y=ACCURACY_REQUIREMENT,
     linestyle="--",
     label="90% Accuracy Requirement"
 )
 
-plt.xscale("log")
 plt.ylim(0, 105)
 
-plt.xlabel("Number of Records")
-plt.ylabel("Accuracy (%)")
-plt.title("Classification Accuracy vs Dataset Size")
+plt.xlabel("Classification Algorithm")
+plt.ylabel("Test Accuracy (%)")
+plt.title("Classification Accuracy on Actual Dataset")
 
-plt.xticks(
-    dataset_sizes,
-    ["100", "1K", "10K", "100K", "1M"]
-)
-
-plt.grid(True)
+plt.grid(axis="y")
 plt.legend()
 plt.tight_layout()
 
-plt.savefig("accuracy_graph.png", dpi=300)
+plt.savefig("actual_dataset_accuracy.png", dpi=300)
 plt.show()
 
 
 # ==========================================
-# 5. PREDICTION LATENCY GRAPH
+# 10. SAVE RESULTS
 # ==========================================
 
-plt.figure(figsize=(10, 6))
-
-for model_name in results_df["Model"].unique():
-
-    model_data = results_df[
-        results_df["Model"] == model_name
-    ]
-
-    plt.plot(
-        model_data["Dataset Size"],
-        model_data["Latency (ms/record)"],
-        marker="o",
-        linewidth=2,
-        label=model_name
-    )
-
-plt.xscale("log")
-plt.yscale("log")
-
-plt.xlabel("Number of Records")
-plt.ylabel("Average Prediction Time (ms/record)")
-plt.title("Prediction Latency vs Dataset Size")
-
-plt.xticks(
-    dataset_sizes,
-    ["100", "1K", "10K", "100K", "1M"]
+results_df.to_csv(
+    "actual_dataset_accuracy_results.csv",
+    index=False
 )
-
-plt.grid(True)
-plt.legend()
-plt.tight_layout()
-
-plt.savefig("latency_graph.png", dpi=300)
-plt.show()
-
-
-# ==========================================
-# 6. SAVE RESULTS TO CSV
-# ==========================================
-
-results_df.to_csv("classification_results.csv", index=False)
 
 print("\n========== EXPERIMENT COMPLETED ==========")
-print("Accuracy graph saved as: accuracy_graph.png")
-print("Latency graph saved as: latency_graph.png")
-print("Results saved as: classification_results.csv")
+print("Accuracy graph saved as: actual_dataset_accuracy.png")
+print("Results saved as: actual_dataset_accuracy_results.csv")

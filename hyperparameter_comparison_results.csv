@@ -1,0 +1,12 @@
+Model,Parameters,CV Accuracy (%),CV Precision (%),CV Recall (%),CV F1-score (%)
+kNN,{'classifier__n_neighbors': 3},76.65,24.79,11.27,15.27
+kNN,{'classifier__n_neighbors': 5},78.38,24.91,7.51,11.32
+kNN,{'classifier__n_neighbors': 7},79.9,30.0,3.23,5.75
+kNN,{'classifier__n_neighbors': 9},80.1,16.67,2.15,3.77
+kNN,{'classifier__n_neighbors': 11},80.41,25.0,1.08,2.03
+Decision Tree,{'classifier__max_depth': 3},80.1,12.12,3.24,5.11
+Decision Tree,{'classifier__max_depth': 5},78.17,26.34,8.61,12.9
+Decision Tree,{'classifier__max_depth': 10},71.98,25.32,24.2,24.63
+Decision Tree,{'classifier__max_depth': 15},70.46,24.34,26.34,25.26
+Decision Tree,{'classifier__max_depth': None},69.95,23.95,26.93,25.22
+Logistic Regression,{},80.71,46.67,2.7,5.05

@@ -2,15 +2,29 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import (
+    train_test_split,
+    GridSearchCV,
+    StratifiedKFold
+)
+
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
-from sklearn.pipeline import make_pipeline, Pipeline
+from sklearn.pipeline import Pipeline
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score
+
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score
+)
+
+from sklearn.metrics import make_scorer
+from sklearn.base import clone
 
 
 # ==========================================
@@ -20,9 +34,11 @@ from sklearn.metrics import accuracy_score
 DATASET_PATH = "data/combined_dataset.csv"
 
 TARGET_COLUMN = "missed_appointment"
+
 ACCURACY_REQUIREMENT = 90
 
 results = []
+cv_results_list = []
 
 
 # ==========================================
@@ -52,7 +68,7 @@ df = df.drop(columns=["scheduled_date"])
 # Separate target and features
 y = df[TARGET_COLUMN]
 
-# Remove target and columns that should not be used
+# Remove identifiers and columns that could cause data leakage
 columns_to_drop = [
     TARGET_COLUMN,
     "patient_id",
@@ -83,7 +99,7 @@ numeric_features = X.select_dtypes(
 ).columns.tolist()
 
 categorical_features = X.select_dtypes(
-    include=["object", "category", "bool"]
+    include=["object", "category", "bool", "str"]
 ).columns.tolist()
 
 print("\nNumeric features:", numeric_features)
@@ -127,80 +143,214 @@ print("Testing records:", len(X_test))
 
 
 # ==========================================
-# 6. DEFINE MODELS
+# 6. DEFINE MODELS AND PARAMETERS
 # ==========================================
 
 models = {
-    "kNN": Pipeline([
-        ("preprocessor", preprocessor),
-        ("classifier", KNeighborsClassifier(n_neighbors=5))
-    ]),
 
-    "Decision Tree": Pipeline([
-        ("preprocessor", preprocessor),
-        ("classifier", DecisionTreeClassifier(random_state=42))
-    ]),
+    "kNN": {
+        "classifier": KNeighborsClassifier(),
+        "parameters": {
+            "classifier__n_neighbors": [3, 5, 7, 9, 11]
+        }
+    },
 
-    "Logistic Regression": Pipeline([
-        ("preprocessor", preprocessor),
-        ("classifier", LogisticRegression(max_iter=1000))
-    ])
+    "Decision Tree": {
+        "classifier": DecisionTreeClassifier(
+            random_state=42
+        ),
+        "parameters": {
+            "classifier__max_depth": [3, 5, 10, 15, None]
+        }
+    },
+
+    "Logistic Regression": {
+        "classifier": LogisticRegression(
+            max_iter=1000
+        ),
+        "parameters": [{}]
+    }
 }
 
 
 # ==========================================
-# 7. TRAIN AND TEST MODELS
+# 7. DEFINE EVALUATION METRICS
 # ==========================================
 
-for name, model in models.items():
+scoring = {
+    "accuracy": "accuracy",
 
-    print(f"\nTraining {name}...")
+    "precision": make_scorer(
+        precision_score,
+        pos_label=1,
+        zero_division=0
+    ),
 
-    # Train model
-    model.fit(X_train, y_train)
+    "recall": make_scorer(
+        recall_score,
+        pos_label=1,
+        zero_division=0
+    ),
 
-    # Training accuracy
-    train_predictions = model.predict(X_train)
+    "f1": make_scorer(
+        f1_score,
+        pos_label=1,
+        zero_division=0
+    )
+}
+
+cv = StratifiedKFold(
+    n_splits=5,
+    shuffle=True,
+    random_state=42
+)
+
+
+# ==========================================
+# 8. TRAIN AND COMPARE MODELS
+# ==========================================
+
+for name, settings in models.items():
+
+    print(f"\n================================")
+    print(f"Testing {name}")
+    print("================================")
+
+    # Create a separate preprocessing pipeline
+    # for each model
+    pipeline = Pipeline([
+        ("preprocessor", clone(preprocessor)),
+        ("classifier", settings["classifier"])
+    ])
+
+    # Grid search using cross-validation
+    search = GridSearchCV(
+        estimator=pipeline,
+        param_grid=settings["parameters"],
+        scoring=scoring,
+        refit="f1",
+        cv=cv,
+        n_jobs=-1,
+        return_train_score=True
+    )
+
+    search.fit(X_train, y_train)
+
+    # Best model selected using validation F1-score
+    best_model = search.best_estimator_
+
+    print("Best parameters:", search.best_params_)
+    print(
+        "Best cross-validation F1-score:",
+        round(search.best_score_ * 100, 2), "%"
+    )
+
+    # Save all cross-validation configurations
+    cv_df = pd.DataFrame(search.cv_results_)
+
+    for _, row in cv_df.iterrows():
+
+        cv_results_list.append({
+            "Model": name,
+            "Parameters": str(row["params"]),
+            "CV Accuracy (%)": round(
+                row["mean_test_accuracy"] * 100, 2
+            ),
+            "CV Precision (%)": round(
+                row["mean_test_precision"] * 100, 2
+            ),
+            "CV Recall (%)": round(
+                row["mean_test_recall"] * 100, 2
+            ),
+            "CV F1-score (%)": round(
+                row["mean_test_f1"] * 100, 2
+            )
+        })
+
+    # ======================================
+    # Evaluate best model on training data
+    # ======================================
+
+    train_predictions = best_model.predict(X_train)
 
     train_accuracy = accuracy_score(
         y_train,
         train_predictions
     ) * 100
 
-    # Testing accuracy
-    test_predictions = model.predict(X_test)
+    # ======================================
+    # Evaluate best model on test data
+    # ======================================
+
+    test_predictions = best_model.predict(X_test)
 
     test_accuracy = accuracy_score(
         y_test,
         test_predictions
     ) * 100
 
-    # Overfitting gap
+    test_precision = precision_score(
+        y_test,
+        test_predictions,
+        pos_label=1,
+        zero_division=0
+    ) * 100
+
+    test_recall = recall_score(
+        y_test,
+        test_predictions,
+        pos_label=1,
+        zero_division=0
+    ) * 100
+
+    test_f1 = f1_score(
+        y_test,
+        test_predictions,
+        pos_label=1,
+        zero_division=0
+    ) * 100
+
+    # Calculate overfitting gap
     overfitting_gap = train_accuracy - test_accuracy
 
+    # Save final results
     results.append({
         "Model": name,
+        "Best Parameters": str(search.best_params_),
         "Training Accuracy (%)": round(train_accuracy, 2),
         "Test Accuracy (%)": round(test_accuracy, 2),
+        "Precision (%)": round(test_precision, 2),
+        "Recall (%)": round(test_recall, 2),
+        "F1-score (%)": round(test_f1, 2),
         "Overfitting Gap (%)": round(overfitting_gap, 2),
-        "Meets Accuracy Requirement": (
+        "Meets 90% Accuracy": (
             test_accuracy >= ACCURACY_REQUIREMENT
         )
     })
 
 
 # ==========================================
-# 8. DISPLAY RESULTS
+# 9. DISPLAY FINAL RESULTS
 # ==========================================
 
 results_df = pd.DataFrame(results)
 
-print("\n========== FINAL ACCURACY RESULTS ==========")
+print("\n========== FINAL TEST RESULTS ==========")
 print(results_df.to_string(index=False))
 
 
 # ==========================================
-# 9. ACCURACY GRAPH
+# 10. DISPLAY ALL HYPERPARAMETER RESULTS
+# ==========================================
+
+cv_results_df = pd.DataFrame(cv_results_list)
+
+print("\n========== CROSS-VALIDATION RESULTS ==========")
+print(cv_results_df.to_string(index=False))
+
+
+# ==========================================
+# 11. TEST ACCURACY GRAPH
 # ==========================================
 
 plt.figure(figsize=(10, 6))
@@ -220,7 +370,7 @@ plt.ylim(0, 105)
 
 plt.xlabel("Classification Algorithm")
 plt.ylabel("Test Accuracy (%)")
-plt.title("Classification Accuracy on Actual Dataset")
+plt.title("Test Accuracy on Actual Dataset")
 
 plt.grid(axis="y")
 plt.legend()
@@ -231,7 +381,33 @@ plt.show()
 
 
 # ==========================================
-# 10. SAVE RESULTS
+# 12. PRECISION, RECALL AND F1 GRAPH
+# ==========================================
+
+metric_columns = [
+    "Precision (%)",
+    "Recall (%)",
+    "F1-score (%)"
+]
+
+results_df.set_index("Model")[metric_columns].plot(
+    kind="bar",
+    figsize=(10, 6)
+)
+
+plt.ylim(0, 105)
+plt.ylabel("Score (%)")
+plt.title("Precision, Recall and F1-score")
+plt.xticks(rotation=0)
+plt.grid(axis="y")
+plt.tight_layout()
+
+plt.savefig("classification_metrics.png", dpi=300)
+plt.show()
+
+
+# ==========================================
+# 13. SAVE RESULTS
 # ==========================================
 
 results_df.to_csv(
@@ -239,6 +415,13 @@ results_df.to_csv(
     index=False
 )
 
+cv_results_df.to_csv(
+    "hyperparameter_comparison_results.csv",
+    index=False
+)
+
 print("\n========== EXPERIMENT COMPLETED ==========")
-print("Accuracy graph saved as: actual_dataset_accuracy.png")
-print("Results saved as: actual_dataset_accuracy_results.csv")
+print("Test accuracy graph: actual_dataset_accuracy.png")
+print("Classification metrics graph: classification_metrics.png")
+print("Final results: actual_dataset_accuracy_results.csv")
+print("Hyperparameter results: hyperparameter_comparison_results.csv")

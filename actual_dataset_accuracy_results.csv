@@ -1,4 +1,4 @@
-Model,Training Accuracy (%),Test Accuracy (%),Overfitting Gap (%),Meets Accuracy Requirement
-kNN,82.74,79.35,3.39,False
-Decision Tree,100.0,60.73,39.27,False
-Logistic Regression,81.22,79.76,1.46,False
+Model,Best Parameters,Training Accuracy (%),Test Accuracy (%),Precision (%),Recall (%),F1-score (%),Overfitting Gap (%),Meets 90% Accuracy
+kNN,{'classifier__n_neighbors': 3},85.38,76.11,26.92,14.89,19.18,9.27,False
+Decision Tree,{'classifier__max_depth': 15},98.17,62.75,13.11,17.02,14.81,35.42,False
+Logistic Regression,{},81.22,79.76,20.0,2.13,3.85,1.46,False
